@@ -2,15 +2,15 @@
 
 **Problem number and title:** Problem 5 - Autonomous Portfolio Management System
 
-**Candidate name:** [Candidate Name - to be filled]
+**Candidate name:** Muskan Sharma
 
-**Institution:** [Institution Name - to be filled]
+**Roll number:** 23BAI11155
 
-**Roll identifier:** [Roll Number - to be filled]
+**Institution:** Vellore Institute of Technology, Bhopal
 
-**GitHub repository:** https://github.com/Muskansh7/PortfolioMindAI
+**GitHub repository:** [https://github.com/Muskansh7/PortfolioMindAI](https://github.com/Muskansh7/PortfolioMindAI)
 
-**Final commit SHA:** [Final Submission SHA - set after the final submission commit]
+**Final submission commit SHA: supplied separately with the submission.**
 
 ## 1. Problem definition
 
