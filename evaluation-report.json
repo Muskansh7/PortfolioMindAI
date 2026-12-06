@@ -15,8 +15,8 @@
     "reconciliation_failures":  0,
     "rejected_trades":  1795,
     "run_id":  1,
-    "simulation_runtime_seconds":  32.736966,
+    "simulation_runtime_seconds":  21.434209,
     "transaction_count":  50,
     "unsuitable_executed_trades":  0,
-    "wall_clock_seconds":  37.547606
+    "wall_clock_seconds":  24.304518
 }

@@ -92,8 +92,8 @@ Docker daemon verification: Docker Compose configuration is valid, but image exe
 - Unsuitable executed trades: 0.
 - Negative cash balances: 0.
 - Portfolio reconciliation: passed.
-- Latest wall-clock evaluator runtime: 37.547606 seconds, below 180 seconds.
-- Latest simulation runtime: 32.736966 seconds.
+- Latest wall-clock evaluator runtime: 24.304518 seconds, below 180 seconds.
+- Latest simulation runtime: 21.434209 seconds.
 - Latest audit records: 3840.
 - Latest transactions: 50.
 - Machine-readable report: `evaluation-report.json`

@@ -1,12 +1,16 @@
 # PortfolioMind AI Submission
 
-**Candidate name:** [Candidate Name]
+**Problem number and title:** Problem 5 - Autonomous Portfolio Management System
 
-**Roll number:** [Roll Number]
+**Candidate name:** [Candidate Name - to be filled]
 
-**Repository URL:** [Repository URL]
+**Institution:** [Institution Name - to be filled]
 
-**Final commit SHA:** [Commit SHA]
+**Roll identifier:** [Roll Number - to be filled]
+
+**GitHub repository:** https://github.com/Muskansh7/PortfolioMindAI
+
+**Final commit SHA:** [Final Submission SHA - set after the final submission commit]
 
 ## 1. Problem definition
 
@@ -38,7 +42,7 @@ Environment: Windows, Python 3.14.2, FastAPI 0.124.4, SQLAlchemy 2.0.45, NumPy 2
 
 Verified suite: 38 tests passed, zero failed and zero skipped.
 
-Measured 50-client, 24-month fresh simulation: 50 executed trades, 1,795 rejected unsuitable/restricted attempts, zero executed compliance violations, zero unsuitable executed trades, zero duplicate executions, zero negative cash or holding incidents, reconciled 1,200 portfolio/cash records, 50 transactions and 3,840 audit records. The measured wall clock was 37.547606 seconds and the simulation runtime was 32.736966 seconds.
+Measured 50-client, 24-month fresh simulation: 50 executed trades, 1,795 rejected unsuitable/restricted attempts, zero executed compliance violations, zero unsuitable executed trades, zero duplicate executions, zero negative cash or holding incidents, reconciled 1,200 portfolio/cash records, 50 transactions and 3,840 audit records. The measured wall clock was 24.304518 seconds and the simulation runtime was 21.434209 seconds.
 
 Thirty `/api/v1/health` requests: median 2.797 ms, p95 9.909 ms. Twenty repeated two-asset optimization calls: median 620.774 ms, p95 638.957 ms.
 
