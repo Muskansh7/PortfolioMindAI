@@ -81,22 +81,30 @@ The backend migration runs automatically when the backend container starts.
 
 Docker daemon verification: Docker Compose configuration is valid, but image execution could not be verified in this environment because the Docker Desktop Linux engine daemon was unavailable.
 
+
+
 ## Verified release metrics
 
-- Backend pytest: 38 passed, 0 failed.
-- Frontend production build: passed.
-- Evaluation: 50 distinct clients, 24 months, 1,200 monthly records.
+- Backend pytest: 39 passed, 0 failed.
+- Frontend TypeScript check: passed.
+- Frontend production build: not verified on Windows because Application Control blocked the native Rollup module.
+- Evaluation: 50 distinct clients, 24 months, 1,200 client-months completed.
 - Executed trades: 50.
 - Rejected trades: 1,795.
 - Executed compliance violations: 0.
 - Unsuitable executed trades: 0.
 - Negative cash balances: 0.
-- Portfolio reconciliation: passed.
-- Latest wall-clock evaluator runtime: 24.304518 seconds, below 180 seconds.
-- Latest simulation runtime: 21.434209 seconds.
-- Latest audit records: 3840.
-- Latest transactions: 50.
-- Machine-readable report: `evaluation-report.json`
+- Negative holdings: 0.
+- Duplicate executions: 0.
+- Portfolio reconciliation: passed, with 0 reconciliation failures.
+- Latest wall-clock evaluator runtime: 25.020924 seconds.
+- Latest simulation runtime: 22.170902 seconds.
+- Audit records: 3,840.
+- Transactions: 50.
+- Machine-readable report: `evaluation-report.json`.
+
+Docker configuration is present, but actual Docker image execution has not been verified because the Docker Desktop Linux engine daemon was unavailable.
+
 
 ## One-command sample evaluation
 
