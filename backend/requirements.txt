@@ -1,0 +1,14 @@
+alembic==1.17.2
+email-validator==2.2.0
+fastapi==0.124.4
+httpx==0.28.1
+hypothesis==6.148.9
+numpy==2.5.5
+psycopg[binary]==3.3.2
+pydantic==2.12.5
+pydantic-settings==2.12.0
+pytest==9.0.2
+python-dotenv==1.2.1
+sqlalchemy==2.0.45
+scipy==1.18.1
+uvicorn==0.38.0
