@@ -1,56 +1,87 @@
 # PortfolioMind AI Submission
 
-**Problem number and title:** Problem 5 - Autonomous Portfolio Management System
+**Problem number and title:** Problem 5 – Autonomous Portfolio Management System  
+**Candidate name:** Muskan Sharma  
+**Roll number:** 23BAI11155  
+**Institution:** Vellore Institute of Technology, Bhopal  
+**GitHub repository:** https://github.com/Muskansh7/PortfolioMindAI  
+**Final submission commit SHA:** Supplied separately with the submission.
 
-**Candidate name:** Muskan Sharma
+## 1. Problem Definition
 
-**Roll number:** 23BAI11155
+PortfolioMind AI addresses the safe management of 50 synthetic client portfolios across a 24-month simulation horizon. The system optimizes portfolio allocations while enforcing client mandates, preventing unsuitable trades, maintaining cash and holdings consistency, and generating auditable simulation results. All financial activity is simulated; no real brokerage transactions are performed.
 
-**Institution:** Vellore Institute of Technology, Bhopal
+## 2. Solution Approach and User Use Case
 
-**GitHub repository:** [https://github.com/Muskansh7/PortfolioMindAI](https://github.com/Muskansh7/PortfolioMindAI)
+The system combines FastAPI APIs, SQLAlchemy persistence, Pydantic validation, NumPy/SciPy optimization, deterministic compliance checks, risk analysis, simulated execution, and LangGraph-based agent coordination.
 
-**Final submission commit SHA: supplied separately with the submission.**
+A user can create synthetic client portfolios, run a multi-month simulation, inspect monthly performance, review compliance decisions, and trace orders and execution records. Synthetic market scenarios are explicitly distinguished from historical market performance.
 
-## 1. Problem definition
+## 3. User Interface Design
 
-PortfolioMind AI targets the safe management of 50 synthetic client portfolios over 24 simulation months. The system must optimize allocations, enforce each client's mandate, prevent unsuitable trades, preserve ledger reconciliation and provide auditable simulation results without real financial execution.
+The frontend uses React, Vite, and TypeScript. It provides dashboard, client, asset, order, audit, and simulation views backed by the API client. Dashboard metrics are derived from backend data, with loading, error, and empty states.
 
-## 2. Solution approach and user use case
+The TypeScript project check passed. Frontend runtime and production-build verification remain incomplete because Windows Application Control blocked Rollup's native Windows module in the development environment.
 
-The backend provides FastAPI APIs, SQLAlchemy persistence, Pydantic contracts, deterministic NumPy/SciPy optimization, compliance, risk, simulated execution and LangGraph agent coordination. A sample user can seed 50 clients, create a simulation, inspect monthly results, review compliance decisions and trace agent or order activity. Synthetic output is labeled rather than presented as historical performance.
+## 4. System Architecture and Mathematical Formulation
 
-## 3. User interface design
+The system coordinates five workflow stages: Market Intelligence, Portfolio Optimization, Risk Management, Compliance, and Execution.
 
-The React/Vite interface preserves the existing visual design and now loads dashboard, client, asset, order, audit and simulation data through the existing API client. It includes loading, error and empty states. The dashboard shows backend-derived totals and clearly labels synthetic simulation values.
+The optimization objective is:
 
-## 4. Architecture and mathematical formulation
+`(λ/2) wᵀΣw − μᵀw + turnover_penalty × Σ|w − w₀|`
 
-The objective is:
+Subject to allocation, mandate equity, cash/liquidity, permitted asset-class, restricted-symbol, single-asset, sector-concentration, and turnover constraints.
 
-`(lambda/2) wᵀΣw - μᵀw + turnover_penalty Σ|w-w0|`
+HiGHS performs feasibility preflight, while SLSQP performs mean-variance optimization. Covariance matrices receive positive-eigenvalue regularization. Turnover is calculated from absolute target/current weight differences.
 
-subject to full allocation, mandate equity bounds, cash/liquidity bounds, permitted asset classes, restricted symbols, single-asset and sector caps and turnover limits. HiGHS performs feasibility preflight and SLSQP performs mean-variance optimization. Covariance matrices receive documented positive-eigenvalue regularization. Turnover is the sum of absolute target/current weight differences. The deterministic compliance engine is final authority; agent recommendations cannot bypass it.
+The deterministic compliance engine is the final authority. Agent recommendations cannot bypass compliance approval.
 
-## 5. Invariants, concurrency and edge conditions
+## 5. Invariants, Concurrency and Edge Conditions
 
-Executed trades require the latest mandate version, valid positive prices, sufficient cash or holdings, duplicate protection and final compliance approval. Cash cannot become negative. Post-trade concentrations and liquidity constraints are validated. Holdings and cash are updated inside database transactions, with audit and transaction records. Stale recommendations, restricted assets and invalid optimization results are rejected. LangGraph and agent output failures fall back to safe deterministic status.
+Trade execution checks mandate versions, positive prices, sufficient cash or holdings, duplicate protection, and final compliance approval. Cash and holdings are updated transactionally, with corresponding transaction and audit records.
 
-## 6. Empirical benchmarks and environment assumptions
+The system checks post-trade constraints and prevents negative cash balances, negative holdings, duplicate executions, and execution of non-compliant recommendations. Invalid optimization results and stale recommendations are rejected. Agent workflow failures use deterministic fallback handling without overriding compliance decisions.
 
-Environment: Windows, Python 3.14.2, FastAPI 0.124.4, SQLAlchemy 2.0.45, NumPy 2.5.5, SciPy 1.18.1 and LangGraph 1.2.25.
+## 6. Empirical Benchmarks and Performance Metrics
 
-Verified suite: 38 tests passed, zero failed and zero skipped.
+**Verified environment:** Windows, Python 3.14.2, FastAPI 0.124.4, SQLAlchemy 2.0.45, NumPy 2.5.5, SciPy 1.18.1, and LangGraph 1.2.25.
 
-Measured 50-client, 24-month fresh simulation: 50 executed trades, 1,795 rejected unsuitable/restricted attempts, zero executed compliance violations, zero unsuitable executed trades, zero duplicate executions, zero negative cash or holding incidents, reconciled 1,200 portfolio/cash records, 50 transactions and 3,840 audit records. The measured wall clock was 24.304518 seconds and the simulation runtime was 21.434209 seconds.
+**Automated tests:** 39 passed, 0 failed.
 
-Thirty `/api/v1/health` requests: median 2.797 ms, p95 9.909 ms. Twenty repeated two-asset optimization calls: median 620.774 ms, p95 638.957 ms.
+**Latest fresh simulation:** 50 synthetic clients over 24 months.
 
-## 7. Trade-offs and scalability limits at 10x scale
+| Metric | Result |
+|---|---:|
+| Completed client-months | 1,200 |
+| Executed trades | 50 |
+| Rejected trades | 1,795 |
+| Executed compliance violations | 0 |
+| Unsuitable executed trades | 0 |
+| Duplicate executions | 0 |
+| Negative cash incidents | 0 |
+| Negative holdings | 0 |
+| Reconciliation failures | 0 |
+| Transactions | 50 |
+| Audit records | 3,840 |
+| Portfolio reconciliation | Passed |
 
-SQLite and synchronous per-order database operations suit local assessment use but would require PostgreSQL, pooling, distributed locks and worker queues at 500 clients or larger horizons. Monthly re-optimization is computationally heavier without cached market snapshots or batching. Sector is used as issuer-concentration proxy until issuer metadata is populated consistently.
+**Runtime:** 25.182714 seconds wall-clock; 22.686309 seconds simulation runtime.
 
-## 8. Mandatory AI assistance audit log
+Detailed machine-readable results are provided in `evaluation-report.json`.
 
-AI assistance found an actual Batch 4/5 defect: simulation-month and performance routes returned raw SQLAlchemy `SimulationMonth` objects, causing `PydanticSerializationError` and HTTP 500 responses. The technical diagnosis was missing `from_attributes=True` and explicit Pydantic response schemas. The fix added `SimulationMonthResponse`, `SimulationMonthPage`, `ClientPerformanceResponse`, ORM-aware `from_attributes=True`, and month/performance regression tests. A second real flaw was auxiliary turnover variables in SciPy optimization causing singular Jacobians and solver failures; the implementation was corrected to use direct weight differences in the objective and nonlinear turnover constraint.
- A third real flaw was LangGraph occasionally returning an unadvanced `pending` compliance state under the Python 3.14 environment. The workflow now validates that all five agents complete and reroutes to a deterministic fallback without allowing compliance override or unapproved submission.
+## 7. Trade-Off Analysis and Scalability Limits
+
+SQLite and synchronous database operations are suitable for local assessment workloads. At approximately 10× scale, PostgreSQL, connection pooling, appropriate locking, and background worker queues would improve concurrency and throughput.
+
+Monthly portfolio re-optimization adds computational cost, which could be reduced through market-snapshot caching and batched calculations. Sector concentration currently acts as a proxy for issuer concentration where issuer-level metadata is unavailable. The current system uses synthetic data and simulated execution rather than live market feeds or brokerage integration.
+
+## 8. AI Assistance Audit Log
+
+AI assistance was used for debugging, implementation guidance, test analysis, and documentation. Tools included ChatGPT and Cursor.
+
+One identified defect involved simulation-month and performance endpoints returning raw SQLAlchemy `SimulationMonth` objects, resulting in Pydantic serialization errors and HTTP 500 responses. The correction introduced explicit ORM-aware Pydantic response schemas, including `SimulationMonthResponse`, `SimulationMonthPage`, and `ClientPerformanceResponse`, with regression tests.
+
+A second optimization issue involved auxiliary turnover variables causing singular Jacobians and solver failures. The implementation was corrected to use direct weight differences in the objective and nonlinear turnover constraint.
+
+A third workflow issue involved LangGraph occasionally returning an unadvanced pending compliance state. Completion validation and deterministic fallback handling were added to prevent incomplete workflows from proceeding as approved executions.
