@@ -2,7 +2,7 @@ import random
 from decimal import Decimal
 from time import perf_counter
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.models.domain import (
@@ -12,6 +12,9 @@ from app.models.domain import (
     Holding,
     SimulationMonth,
     SimulationRun,
+    ComplianceDecision,
+    AuditEvent,
+    Order,
 )
 from app.schemas.optimization import OptimizationRequest
 from app.schemas.execution import OrderCreateRequest
@@ -124,6 +127,10 @@ class SimulationService:
         compliance_violations = 0
         rejected_trades = 0
         skipped_missing_prices = 0
+        duplicate_executions = 0
+        failed_client_months = 0
+        reconciliation_failures = 0
+        seen_order_keys: set[str] = set()
 
         for month in range(1, months + 1):
             volatility = Decimal("2") if volatility_month == month else Decimal("1")
@@ -145,6 +152,7 @@ class SimulationService:
             for client_index, client in enumerate(clients):
                 mandate = client.mandates[0] if client.mandates else None
                 if mandate is None:
+                    failed_client_months += 1
                     continue
 
                 cash = db.scalar(
@@ -241,6 +249,11 @@ class SimulationService:
                     if quantity <= 0:
                         continue
                     try:
+                        idempotency_key = f"sim-{seed}-{run.id}-{month}-{client.id}-{asset.symbol}"
+                        if idempotency_key in seen_order_keys:
+                            duplicate_executions += 1
+                            continue
+                        seen_order_keys.add(idempotency_key)
                         result = ExecutionService.create_and_execute(
                             db,
                             client_id=client.id,
@@ -249,7 +262,7 @@ class SimulationService:
                                 side=side,
                                 order_type="market",
                                 quantity=quantity,
-                                idempotency_key=f"sim-{seed}-{month}-{client.id}-{asset.symbol}",
+                                idempotency_key=idempotency_key,
                                 mandate_version=mandate.version,
                                 transaction_fee_bps=fee_bps,
                                 slippage_bps=slippage_bps,
@@ -305,15 +318,65 @@ class SimulationService:
                     )
                 )
 
+        reconciliation_failures = sum(
+            1
+            for month_row in db.scalars(
+                select(SimulationMonth).where(SimulationMonth.run_id == run.id)
+            ).all()
+            if abs(
+                month_row.portfolio_value
+                - (month_row.holdings_value + month_row.cash_balance)
+            ) > Decimal("0.00000001")
+        )
+
         run.status = "completed"
         run.completed_at = __import__("datetime").datetime.now(__import__("datetime").timezone.utc)
         elapsed = perf_counter() - start
+        run_order_prefix = f"sim-{seed}-{run.id}-"
+        filled_orders = [
+            order
+            for order in db.scalars(
+                select(Order).where(Order.idempotency_key.startswith(run_order_prefix))
+            ).all()
+            if order.status.value == "filled"
+        ]
+        executed_compliance_violations = 0
+        unsuitable_executed_trades = 0
+        for order in filled_orders:
+            asset = db.get(Asset, order.asset_id)
+            if asset is None:
+                unsuitable_executed_trades += 1
+                executed_compliance_violations += 1
+                continue
+            side_value = str(getattr(order.side, "value", order.side))
+            entity_id = f"{asset.symbol}:{side_value}:{order.quantity}"
+            decisions = list(
+                db.scalars(
+                    select(ComplianceDecision)
+                    .where(
+                        ComplianceDecision.client_id == order.client_id,
+                        ComplianceDecision.entity_id == entity_id,
+                    )
+                    .order_by(ComplianceDecision.created_at.desc())
+                ).all()
+            )
+            if not decisions or decisions[0].decision != "approve":
+                unsuitable_executed_trades += 1
+                executed_compliance_violations += 1
+        negative_cash_incidents = db.scalar(
+            select(func.count()).select_from(CashBalance).where(CashBalance.balance < 0)
+        ) or 0
         run.summary = {
             "synthetic": True,
             "months": months,
             "client_count": len(clients),
             "executed_trades": total_executed,
-            "executed_compliance_violations": 0,
+            "executed_compliance_violations": executed_compliance_violations,
+            "unsuitable_executed_trades": unsuitable_executed_trades,
+            "duplicate_executions": duplicate_executions,
+            "negative_cash_incidents": negative_cash_incidents,
+            "failed_client_months": failed_client_months,
+            "reconciliation_failures": reconciliation_failures,
             "rejected_unsuitable_trades": rejected_trades,
             "total_fees": str(total_fees),
             "total_slippage": str(total_slippage),

@@ -65,11 +65,32 @@ class ExecutionService:
                 raise ExecutionValidationError(
                     "Optimization recommendation is invalid or stale"
                 )
+            latest_recommendation = db.scalar(
+                select(OptimizationRecommendation)
+                .where(OptimizationRecommendation.client_id == client_id)
+                .order_by(
+                    OptimizationRecommendation.mandate_version.desc(),
+                    OptimizationRecommendation.created_at.desc(),
+                    OptimizationRecommendation.id.desc(),
+                )
+                .limit(1)
+            )
+            if latest_recommendation is None or latest_recommendation.id != recommendation.id:
+                raise ExecutionValidationError(
+                    "Optimization recommendation is stale; a newer recommendation exists"
+                )
 
         limit_price = payload.limit_price
         market_price = asset.current_price
         if market_price <= 0:
             raise ExecutionValidationError("Asset has no valid market price")
+        if asset.price_updated_at is not None:
+            stale_after = timedelta(days=7)
+            price_updated_at = asset.price_updated_at
+            if price_updated_at.tzinfo is None:
+                price_updated_at = price_updated_at.replace(tzinfo=timezone.utc)
+            if datetime.now(timezone.utc) - price_updated_at > stale_after:
+                raise ExecutionValidationError("Asset market price is stale")
         if limit_price is not None and limit_price <= 0:
             raise ExecutionValidationError("Limit price must be positive")
         if payload.side == "buy" and payload.order_type == "limit":
@@ -91,6 +112,7 @@ class ExecutionService:
             db,
             client_id=client_id,
             proposal=proposal,
+            commit=False,
         )
         if compliance.decision != "approve":
             return ExecutionService._create_rejected_order(

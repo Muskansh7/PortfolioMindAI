@@ -29,13 +29,23 @@ class ComplianceService:
         client_id: int,
         proposal: TradeProposal,
         recompute_turnover: bool = True,
+        commit: bool = True,
     ) -> ComplianceDecision:
         client = db.get(Client, client_id)
         reasons: list[str] = []
         details: dict[str, Any] = {}
         if client is None:
             reasons.append("Client not found")
-            return cls._save(db, client_id, 0, proposal, "reject", reasons, details)
+            return cls._save(
+                db,
+                client_id,
+                0,
+                proposal,
+                "reject",
+                reasons,
+                details,
+                commit=commit,
+            )
 
         mandate = db.scalar(
             select(InvestmentMandate)
@@ -45,7 +55,16 @@ class ComplianceService:
         )
         if mandate is None:
             reasons.append("Missing investment mandate")
-            return cls._save(db, client_id, 0, proposal, "reject", reasons, details)
+            return cls._save(
+                db,
+                client_id,
+                0,
+                proposal,
+                "reject",
+                reasons,
+                details,
+                commit=commit,
+            )
         if proposal.mandate_version != mandate.version:
             reasons.append(
                 f"Stale mandate version: proposal={proposal.mandate_version}, latest={mandate.version}"
@@ -146,6 +165,7 @@ class ComplianceService:
             decision,
             reasons,
             details,
+            commit=commit,
         )
 
     @staticmethod
@@ -157,6 +177,7 @@ class ComplianceService:
         decision: str,
         reasons: list[str],
         details: dict[str, Any],
+        commit: bool = True,
     ) -> ComplianceDecision:
         record = ComplianceDecision(
             client_id=client_id,
@@ -183,5 +204,6 @@ class ComplianceService:
                 },
             )
         )
-        db.commit()
+        if commit:
+            db.commit()
         return record

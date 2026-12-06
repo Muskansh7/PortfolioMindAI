@@ -14,6 +14,12 @@ PortfolioMind AI is a deterministic, simulated portfolio-management backend. It 
 
 ## Setup
 
+Tested environment:
+
+- Python 3.14.2
+- Node.js v20.19.6
+- npm 10.8.2
+
 ```powershell
 cd backend
 ..\venv\Scripts\python.exe -m pip install -r requirements.txt
@@ -77,7 +83,7 @@ Docker daemon verification: Docker Compose configuration is valid, but image exe
 
 ## Verified release metrics
 
-- Backend pytest: 34 passed, 0 failed.
+- Backend pytest: 38 passed, 0 failed.
 - Frontend production build: passed.
 - Evaluation: 50 distinct clients, 24 months, 1,200 monthly records.
 - Executed trades: 50.
@@ -86,7 +92,11 @@ Docker daemon verification: Docker Compose configuration is valid, but image exe
 - Unsuitable executed trades: 0.
 - Negative cash balances: 0.
 - Portfolio reconciliation: passed.
-- Wall-clock evaluator runtime: 56.881796 seconds in the first unique-database run, below 180 seconds.
+- Latest wall-clock evaluator runtime: 37.547606 seconds, below 180 seconds.
+- Latest simulation runtime: 32.736966 seconds.
+- Latest audit records: 3840.
+- Latest transactions: 50.
+- Machine-readable report: `evaluation-report.json`
 
 ## One-command sample evaluation
 

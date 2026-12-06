@@ -1,3 +1,4 @@
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 
 from sqlalchemy import select
@@ -319,3 +320,192 @@ def test_client_creation_validation_schema(api_client):
         },
     )
     assert valid.status_code == 201
+
+
+def test_stale_mandate_and_insufficient_cash_reject(api_client, db_session: Session):
+    client_id = create_client(api_client, "stale4@example.com")
+    mandate = db_session.scalar(
+        select(InvestmentMandate).where(InvestmentMandate.client_id == client_id)
+    )
+    asset = Asset(
+        symbol="STALE4",
+        name="Stale Test",
+        asset_class=AssetClass.EQUITY,
+        sector="Technology",
+        issuer="Stale Issuer",
+        currency="USD",
+        current_price=Decimal("100"),
+        price_updated_at=None,
+    )
+    db_session.add(asset)
+    db_session.flush()
+    db_session.add(
+        CashBalance(
+            client_id=client_id,
+            currency="USD",
+            balance=Decimal("100"),
+        )
+    )
+    db_session.commit()
+
+    stale = ExecutionService.create_and_execute(
+        db_session,
+        client_id=client_id,
+        payload=OrderCreateRequest(
+            asset_symbol="STALE4",
+            side="buy",
+            order_type="market",
+            quantity=Decimal("1"),
+            idempotency_key="stale-mandate-key",
+            mandate_version=mandate.version + 1,
+        ),
+    )
+    assert stale["status"] == "rejected"
+    assert "Stale mandate" in " ".join(stale["reasons"])
+
+    insufficient = ExecutionService.create_and_execute(
+        db_session,
+        client_id=client_id,
+        payload=OrderCreateRequest(
+            asset_symbol="STALE4",
+            side="buy",
+            order_type="market",
+            quantity=Decimal("100"),
+            idempotency_key="insufficient-cash-key",
+            mandate_version=mandate.version,
+        ),
+    )
+    assert insufficient["status"] == "rejected"
+
+
+def test_concurrent_duplicate_execution_is_blocked(api_client, db_session: Session):
+    client_id = create_client(api_client, "concurrent4@example.com")
+    asset = Asset(
+        symbol="CONCURRENT4",
+        name="Concurrent Test",
+        asset_class=AssetClass.EQUITY,
+        sector="Technology",
+        issuer="Concurrent Issuer",
+        currency="USD",
+        current_price=Decimal("100"),
+    )
+    db_session.add(asset)
+    db_session.flush()
+    db_session.add(
+        CashBalance(
+            client_id=client_id,
+            currency="USD",
+            balance=Decimal("50000"),
+        )
+    )
+    db_session.commit()
+    payload = OrderCreateRequest(
+        asset_symbol="CONCURRENT4",
+        side="buy",
+        order_type="market",
+        quantity=Decimal("1"),
+        idempotency_key="concurrent-unique-key",
+        mandate_version=1,
+    )
+
+    first = ExecutionService.create_and_execute(
+        db_session,
+        client_id=client_id,
+        payload=payload,
+    )
+    assert first["status"] == "filled"
+    try:
+        ExecutionService.create_and_execute(
+            db_session,
+            client_id=client_id,
+            payload=payload,
+        )
+        assert False, "Concurrent duplicate execution should be rejected"
+    except DuplicateOrderError:
+        pass
+
+
+def test_stale_asset_price_is_rejected(api_client, db_session: Session):
+    client_id = create_client(api_client, "staleprice4@example.com")
+    asset = Asset(
+        symbol="STALEPRICE4",
+        name="Stale Price",
+        asset_class=AssetClass.EQUITY,
+        sector="Technology",
+        issuer="Stale Price Issuer",
+        currency="USD",
+        current_price=Decimal("100"),
+        price_updated_at=datetime.now(timezone.utc) - timedelta(days=30),
+    )
+    db_session.add(asset)
+    db_session.flush()
+    db_session.add(
+        CashBalance(
+            client_id=client_id,
+            currency="USD",
+            balance=Decimal("50000"),
+        )
+    )
+    db_session.commit()
+
+    try:
+        ExecutionService.create_and_execute(
+            db_session,
+            client_id=client_id,
+            payload=OrderCreateRequest(
+                asset_symbol="STALEPRICE4",
+                side="buy",
+                order_type="market",
+                quantity=Decimal("1"),
+                idempotency_key="stale-price-key",
+                mandate_version=1,
+            ),
+        )
+        assert False, "Stale price should be rejected"
+    except Exception as error:
+        assert "stale" in str(error).lower()
+
+
+def test_rejected_execution_does_not_mutate_cash_or_holdings(api_client, db_session: Session):
+    client_id = create_client(api_client, "rollback4@example.com")
+    asset = Asset(
+        symbol="ROLLBACK4",
+        name="Rollback Test",
+        asset_class=AssetClass.EQUITY,
+        sector="Technology",
+        issuer="Rollback Issuer",
+        currency="USD",
+        current_price=Decimal("100"),
+    )
+    db_session.add(asset)
+    db_session.flush()
+    cash = CashBalance(
+        client_id=client_id,
+        currency="USD",
+        balance=Decimal("50000"),
+    )
+    db_session.add(cash)
+    db_session.commit()
+
+    result = ExecutionService.create_and_execute(
+        db_session,
+        client_id=client_id,
+        payload=OrderCreateRequest(
+            asset_symbol="ROLLBACK4",
+            side="buy",
+            order_type="market",
+            quantity=Decimal("100000"),
+            idempotency_key="rollback-key",
+            mandate_version=1,
+        ),
+    )
+    assert result["status"] == "rejected"
+    db_session.refresh(cash)
+    assert cash.balance == Decimal("50000")
+    holding = db_session.scalar(
+        select(Holding).where(
+            Holding.client_id == client_id,
+            Holding.asset_id == asset.id,
+        )
+    )
+    assert holding is None

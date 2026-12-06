@@ -114,6 +114,16 @@ const configs: Record<
       { key: "status", title: "RESULT" }
     ],
     rows: []
+  },
+  compliance: {
+    columns: [
+      { key: "id", title: "DECISION ID" },
+      { key: "name", title: "EVENT" },
+      { key: "profile", title: "ACTOR" },
+      { key: "capital", title: "ENTITY" },
+      { key: "status", title: "RESULT" }
+    ],
+    rows: []
   }
 };
 
@@ -138,7 +148,7 @@ export default function GenericPage({
   }, [kind, simulationResult]);
 
   useEffect(() => {
-    if (!["clients", "portfolios", "performance", "optimization", "risk", "trades", "audit", "market", "agents", "observability"].includes(kind)) {
+    if (!["clients", "portfolios", "performance", "optimization", "risk", "compliance", "trades", "audit", "market", "agents", "observability"].includes(kind)) {
       return;
     }
     setLoading(true);
@@ -147,6 +157,12 @@ export default function GenericPage({
       kind === "clients" ? getClients() :
       kind === "trades" ? getOrders() :
       kind === "audit" ? getAudit() :
+      kind === "compliance" ? getAudit() :
+      kind === "observability" ? getAudit() :
+      kind === "risk" ? getClients().then(async (response: any) => {
+        const clientId = response.items?.[0]?.id;
+        return clientId ? getRisk(clientId) : { items: [] };
+      }) :
       kind === "agents" ? getClients().then((response: any) => {
         const clientId = response.items?.[0]?.id;
         return clientId ? runWorkflow(clientId) : { explanations: [] };
@@ -164,7 +180,31 @@ export default function GenericPage({
         : getAssets();
     request
       .then((response: any) => {
-        if (kind === "agents") {
+        if (kind === "compliance") {
+          setLiveRows((response.items ?? []).map((event: any) => ({
+            id: String(event.id),
+            name: event.event_type,
+            profile: event.actor,
+            capital: event.entity_type,
+            status: event.details?.decision ?? "recorded"
+          })));
+        } else if (kind === "risk") {
+          setLiveRows([{
+            id: "risk",
+            name: response.risk_profile ?? "Unknown",
+            profile: response.compliant ? "Compliant" : "Review",
+            capital: String(response.portfolio_value ?? "0"),
+            status: response.reasons?.length ? "Attention" : "Healthy"
+          }]);
+        } else if (kind === "observability") {
+          setLiveRows((response.items ?? []).map((event: any) => ({
+            id: String(event.id),
+            name: event.event_type,
+            profile: event.actor,
+            capital: event.entity_type,
+            status: "recorded"
+          })));
+        } else if (kind === "agents") {
           setLiveRows((response.explanations ?? []).map((text: string, index: number) => ({
             event: `Agent step ${index + 1}`,
             actor: "Agent workflow",
@@ -433,7 +473,7 @@ export default function GenericPage({
 
             <div>
               <strong>Market data source</strong>
-              <span>Awaiting configuration</span>
+              <span>Deterministic synthetic fixture v1</span>
             </div>
           </div>
         </Panel>

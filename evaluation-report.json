@@ -1,0 +1,22 @@
+﻿{
+    "audit_count":  3840,
+    "client_months_expected":  1200,
+    "distinct_clients":  50,
+    "duplicate_executions":  0,
+    "executed_compliance_violations":  0,
+    "executed_trades":  50,
+    "failed_client_months":  0,
+    "invalid_client_month_counts":  0,
+    "months_completed":  1200,
+    "negative_cash_balances":  0,
+    "negative_cash_incidents":  0,
+    "negative_holdings":  0,
+    "portfolio_reconciled":  true,
+    "reconciliation_failures":  0,
+    "rejected_trades":  1795,
+    "run_id":  1,
+    "simulation_runtime_seconds":  32.736966,
+    "transaction_count":  50,
+    "unsuitable_executed_trades":  0,
+    "wall_clock_seconds":  37.547606
+}

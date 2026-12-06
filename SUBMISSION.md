@@ -36,9 +36,9 @@ Executed trades require the latest mandate version, valid positive prices, suffi
 
 Environment: Windows, Python 3.14.2, FastAPI 0.124.4, SQLAlchemy 2.0.45, NumPy 2.5.5, SciPy 1.18.1 and LangGraph 1.2.25.
 
-Verified suite: 34 tests passed, zero failed and zero skipped.
+Verified suite: 38 tests passed, zero failed and zero skipped.
 
-Measured 50-client, 24-month fresh simulation: 50 executed trades, 1,795 rejected unsuitable/restricted attempts, zero executed compliance violations, reconciled portfolio/cash records, 40.73009 seconds simulation runtime and 44.39729 seconds wall clock. The run completed with 50 distinct clients and 1,200 persisted monthly records.
+Measured 50-client, 24-month fresh simulation: 50 executed trades, 1,795 rejected unsuitable/restricted attempts, zero executed compliance violations, zero unsuitable executed trades, zero duplicate executions, zero negative cash or holding incidents, reconciled 1,200 portfolio/cash records, 50 transactions and 3,840 audit records. The measured wall clock was 37.547606 seconds and the simulation runtime was 32.736966 seconds.
 
 Thirty `/api/v1/health` requests: median 2.797 ms, p95 9.909 ms. Twenty repeated two-asset optimization calls: median 620.774 ms, p95 638.957 ms.
 
