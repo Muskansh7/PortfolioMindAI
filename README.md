@@ -105,6 +105,10 @@ Docker daemon verification: Docker Compose configuration is valid, but image exe
 
 Docker configuration is present, but actual Docker image execution has not been verified because the Docker Desktop Linux engine daemon was unavailable.
 
+## Deployment
+
+See [Deployment Guide](docs/deployment.md) for Docker Compose,
+Render backend and Vercel frontend deployment instructions.
 
 ## One-command sample evaluation
 
